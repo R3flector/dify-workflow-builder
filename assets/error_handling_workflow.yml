@@ -1,0 +1,167 @@
+app:
+  mode: workflow
+  name: Error Handling Workflow
+  description: Demonstrates fail-branch error handling with variable-aggregator fallback
+  icon: "\U0001F6E1"
+  icon_background: "#FFE7CC"
+dependencies: []
+kind: app
+version: "0.5.0"
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+  graph:
+    edges:
+      # start → llm
+      - data:
+          sourceType: start
+          targetType: llm
+          isInIteration: false
+          isInLoop: false
+        id: "1734000001-1734000003-source-target"
+        source: "1734000001"
+        sourceHandle: source
+        target: "1734000003"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # llm success → end
+      - data:
+          sourceType: llm
+          targetType: end
+          isInIteration: false
+          isInLoop: false
+        id: "1734000003-1734000099-success-branch-target"
+        source: "1734000003"
+        sourceHandle: success-branch
+        target: "1734000099"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # llm fail → variable-aggregator
+      - data:
+          sourceType: llm
+          targetType: variable-aggregator
+          isInIteration: false
+          isInLoop: false
+        id: "1734000003-1734000050-fail-branch-target"
+        source: "1734000003"
+        sourceHandle: fail-branch
+        target: "1734000050"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # variable-aggregator → end
+      - data:
+          sourceType: variable-aggregator
+          targetType: end
+          isInIteration: false
+          isInLoop: false
+        id: "1734000050-1734000099-source-target"
+        source: "1734000050"
+        sourceHandle: source
+        target: "1734000099"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          type: start
+          title: Start
+          variables:
+            - type: text-input
+              variable: query
+              label: Input Query
+              required: true
+              max_length: 1024
+        height: 90
+        id: "1734000001"
+        position:
+          x: 80
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: llm
+          title: LLM (with fail-branch)
+          error_strategy: fail-branch
+          retry_config:
+            max_retries: 2
+            retry_interval: 1000
+            retry_enabled: true
+          model:
+            provider: openai
+            name: gpt-4o
+            mode: chat
+            completion_params:
+              temperature: 0.7
+              max_tokens: 2048
+          prompt_template:
+            - role: system
+              text: "You are a helpful assistant."
+            - role: user
+              text: "{{#1734000001.query#}}"
+          prompt_config:
+            jinja2_variables: []
+          memory: null
+          context:
+            enabled: false
+            variable_selector: null
+          vision:
+            enabled: false
+          structured_output: null
+          structured_output_enabled: false
+          reasoning_format: tagged
+        height: 98
+        id: "1734000003"
+        position:
+          x: 380
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: variable-aggregator
+          title: Fallback Value
+          output_type: string
+          variables:
+            - - "1734000003"
+              - text
+          advanced_settings: null
+        height: 98
+        id: "1734000050"
+        position:
+          x: 680
+          y: 382
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: end
+          title: End
+          outputs:
+            - variable: result
+              value_type: string
+              value_selector:
+                - "1734000050"
+                - output
+        height: 90
+        id: "1734000099"
+        position:
+          x: 980
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.8

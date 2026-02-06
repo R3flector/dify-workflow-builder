@@ -1,0 +1,216 @@
+app:
+  mode: workflow
+  name: Human Approval Workflow
+  description: Workflow with human-in-the-loop approval step
+  icon: "\U0001F9D1\u200D\U0001F4BB"
+  icon_background: "#E4FBCC"
+dependencies: []
+kind: app
+version: "0.5.0"
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+  graph:
+    edges:
+      # start → llm
+      - data:
+          sourceType: start
+          targetType: llm
+          isInIteration: false
+          isInLoop: false
+        id: "1741000001-1741000003-source-target"
+        source: "1741000001"
+        sourceHandle: source
+        target: "1741000003"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # llm → human-input
+      - data:
+          sourceType: llm
+          targetType: human-input
+          isInIteration: false
+          isInLoop: false
+        id: "1741000003-1741000010-source-target"
+        source: "1741000003"
+        sourceHandle: source
+        target: "1741000010"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # human-input → if-else
+      - data:
+          sourceType: human-input
+          targetType: if-else
+          isInIteration: false
+          isInLoop: false
+        id: "1741000010-1741000020-source-target"
+        source: "1741000010"
+        sourceHandle: source
+        target: "1741000020"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # if-else approved → end-approved
+      - data:
+          sourceType: if-else
+          targetType: end
+          isInIteration: false
+          isInLoop: false
+        id: "1741000020-1741000098-case-approved-target"
+        source: "1741000020"
+        sourceHandle: "case-approved"
+        target: "1741000098"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # if-else rejected → end-rejected
+      - data:
+          sourceType: if-else
+          targetType: end
+          isInIteration: false
+          isInLoop: false
+        id: "1741000020-1741000099-false-target"
+        source: "1741000020"
+        sourceHandle: "false"
+        target: "1741000099"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          type: start
+          title: Start
+          variables:
+            - type: paragraph
+              variable: content
+              label: Content to Review
+              required: true
+              max_length: 4096
+        height: 90
+        id: "1741000001"
+        position:
+          x: 80
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: llm
+          title: Generate Draft
+          model:
+            provider: openai
+            name: gpt-4o
+            mode: chat
+            completion_params:
+              temperature: 0.7
+              max_tokens: 2048
+          prompt_template:
+            - role: system
+              text: "You are a professional content editor. Polish and improve the following content."
+            - role: user
+              text: "{{#1741000001.content#}}"
+          prompt_config:
+            jinja2_variables: []
+          memory: null
+          context:
+            enabled: false
+            variable_selector: null
+          vision:
+            enabled: false
+        height: 98
+        id: "1741000003"
+        position:
+          x: 380
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: human-input
+          title: Human Review
+          required_variables:
+            - approved
+            - feedback
+          pause_reason: "Please review the AI-generated content. Approve or provide feedback for revision."
+        height: 98
+        id: "1741000010"
+        position:
+          x: 680
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: if-else
+          title: Check Approval
+          cases:
+            - case_id: "case-approved"
+              logical_operator: and
+              conditions:
+                - variable_selector:
+                    - "1741000010"
+                    - approved
+                  comparison_operator: is
+                  value: "true"
+        height: 126
+        id: "1741000020"
+        position:
+          x: 980
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: end
+          title: Approved
+          outputs:
+            - variable: result
+              value_type: string
+              value_selector:
+                - "1741000003"
+                - text
+            - variable: status
+              value_type: string
+              value_selector: []
+        height: 90
+        id: "1741000098"
+        position:
+          x: 1280
+          y: 182
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: end
+          title: Rejected
+          outputs:
+            - variable: feedback
+              value_type: string
+              value_selector:
+                - "1741000010"
+                - feedback
+            - variable: status
+              value_type: string
+              value_selector: []
+        height: 90
+        id: "1741000099"
+        position:
+          x: 1280
+          y: 382
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.7

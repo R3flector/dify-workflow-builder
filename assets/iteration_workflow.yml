@@ -1,0 +1,203 @@
+app:
+  mode: workflow
+  name: Iteration Workflow
+  description: Parallel iteration over a list with error handling
+  icon: "\U0001F504"
+  icon_background: "#D5F5F6"
+dependencies: []
+kind: app
+version: "0.5.0"
+workflow:
+  conversation_variables: []
+  environment_variables: []
+  features:
+    file_upload:
+      enabled: false
+  graph:
+    edges:
+      # start → code (prepare items)
+      - data:
+          sourceType: start
+          targetType: code
+          isInIteration: false
+          isInLoop: false
+        id: "1737000001-1737000002-source-target"
+        source: "1737000001"
+        sourceHandle: source
+        target: "1737000002"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # code → iteration
+      - data:
+          sourceType: code
+          targetType: iteration
+          isInIteration: false
+          isInLoop: false
+        id: "1737000002-1737000010-source-target"
+        source: "1737000002"
+        sourceHandle: source
+        target: "1737000010"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # iteration-start → llm (inside iteration)
+      - data:
+          sourceType: iteration-start
+          targetType: llm
+          isInIteration: true
+          isInLoop: false
+        id: "1737000011-1737000012-source-target"
+        source: "1737000011"
+        sourceHandle: source
+        target: "1737000012"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+      # iteration → end
+      - data:
+          sourceType: iteration
+          targetType: end
+          isInIteration: false
+          isInLoop: false
+        id: "1737000010-1737000099-source-target"
+        source: "1737000010"
+        sourceHandle: source
+        target: "1737000099"
+        targetHandle: target
+        type: custom
+        zIndex: 0
+    nodes:
+      - data:
+          type: start
+          title: Start
+          variables:
+            - type: paragraph
+              variable: items_text
+              label: Items (one per line)
+              required: true
+              max_length: 4096
+        height: 90
+        id: "1737000001"
+        position:
+          x: 80
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: code
+          title: Split into List
+          variables:
+            - variable: text
+              value_selector:
+                - "1737000001"
+                - items_text
+          code_language: python3
+          code: |
+            items = [line.strip() for line in text.split('\n') if line.strip()]
+            return {"items": items}
+          outputs:
+            items:
+              type: "array[string]"
+        height: 98
+        id: "1737000002"
+        position:
+          x: 380
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: iteration
+          title: Process Each Item
+          iterator_selector:
+            - "1737000002"
+            - items
+          output_selector:
+            - "1737000012"
+            - text
+          start_node_id: "1737000011"
+          is_parallel: true
+          parallel_nums: 5
+          error_handle_mode: continue-on-error
+          flatten_output: true
+        height: 178
+        id: "1737000010"
+        position:
+          x: 680
+          y: 232
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 560
+      - data:
+          type: iteration-start
+          title: Iteration Start
+        height: 54
+        id: "1737000011"
+        parentId: "1737000010"
+        position:
+          x: 60
+          y: 60
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: llm
+          title: Process Item
+          model:
+            provider: openai
+            name: gpt-4o-mini
+            mode: chat
+            completion_params:
+              temperature: 0.5
+              max_tokens: 512
+          prompt_template:
+            - role: system
+              text: "Summarize the following item in one sentence."
+            - role: user
+              text: "{{#item#}}"
+          prompt_config:
+            jinja2_variables: []
+          memory: null
+          context:
+            enabled: false
+            variable_selector: null
+          vision:
+            enabled: false
+        height: 98
+        id: "1737000012"
+        parentId: "1737000010"
+        position:
+          x: 360
+          y: 60
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+      - data:
+          type: end
+          title: End
+          outputs:
+            - variable: results
+              value_type: "array[string]"
+              value_selector:
+                - "1737000010"
+                - output
+        height: 90
+        id: "1737000099"
+        position:
+          x: 1280
+          y: 282
+        sourcePosition: right
+        targetPosition: left
+        type: custom
+        width: 244
+    viewport:
+      x: 0
+      y: 0
+      zoom: 0.7
