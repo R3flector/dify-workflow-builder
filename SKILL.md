@@ -1,3 +1,8 @@
+---
+name: dify-workflow-builder
+description: Generate production-quality Dify workflow DSL/YAML files with precise node schemas from Pydantic source models. Covers all 22+ node types for Dify v1.12+.
+---
+
 # Dify Workflow Builder
 
 Expert skill for generating production-quality Dify DSL workflow files. Generates valid YAML configurations for Dify v1.12+ with precise node schemas derived from Pydantic source models.
